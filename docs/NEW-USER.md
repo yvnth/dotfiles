@@ -1,8 +1,8 @@
 # Adding a New User
 
-## 1. Add User to System Config
+## 1. Add User to Host
 
-Add the user to `hosts/<hostname>/configuration.nix`:
+In `modules/hosts/<hostname>/default.nix`:
 
 ```nix
 users.users.<username> = {
@@ -16,47 +16,13 @@ users.users.<username> = {
 };
 ```
 
-## 2. Create Home Config
-
-Create `hosts/<hostname>/home.nix` for the user, using [home.nix](../hosts/satella/home.nix) as a reference:
-
-```nix
-{ ... }:
-{
-  imports = [ ../../modules/home ];
-
-  home = {
-    username = "<username>";
-    homeDirectory = "/home/<username>";
-  };
-
-  homeModules = {
-    # enable modules as needed
-  };
-}
-```
-
-## 3. Add to Home Manager in Flake
-
-Add the user under `home-manager.users` in [flake.nix](../flake.nix):
-
-```nix
-home-manager.users.<username> = {
-  imports = [
-    ./hosts/<hostname>/home.nix
-  ];
-};
-```
-
-## 4. Create Secrets Directory
+## 2. Create Secrets Directory
 
 ```bash
 mkdir -p secrets/<hostname>/<username>
 ```
 
-## 5. Add Secrets
-
-Add secrets if needed:
+## 3. Add Secrets
 
 ```bash
 sops secrets/<hostname>/<username>/<name>.yaml
@@ -74,7 +40,7 @@ sops.secrets.<name> = {
 };
 ```
 
-## 6. Build and Switch
+## 4. Build and Switch
 
 ```bash
 sudo nixos-rebuild switch --flake ~/dotfiles#<hostname>

@@ -1,18 +1,20 @@
-{ lib, config, ... }:
+{ ... }:
 {
-  options.modules.virtualization.enable = lib.mkEnableOption "virtualization";
+  flake.nixosModules.virtualization =
+    { ... }:
+    {
+      config = {
+        virtualisation = {
+          docker = {
+            enable = true;
+          };
 
-  config = lib.mkIf config.modules.virtualization.enable {
-    virtualisation = {
-      docker = {
-        enable = true;
+          libvirtd.enable = true;
+        };
+
+        programs = {
+          virt-manager.enable = true;
+        };
       };
-
-      libvirtd.enable = true;
     };
-
-    programs = {
-      virt-manager.enable = true;
-    };
-  };
 }
