@@ -1,38 +1,30 @@
+{ ... }:
 {
-  lib,
-  config,
-  pkgs,
-  ...
-}:
+  flake.nixosModules.gaming =
+    {
+      pkgs,
+      ...
+    }:
+    {
+      config.programs.steam.enable = true;
 
-{
-  options.modules.gaming.enable = lib.mkEnableOption "gaming";
+      config.programs.steam.remotePlay.openFirewall = true;
+      config.programs.steam.dedicatedServer.openFirewall = true;
+      config.programs.steam.localNetworkGameTransfers.openFirewall = true;
 
-  config = lib.mkIf config.modules.gaming.enable {
-    programs = {
-      steam = {
-        enable = true;
+      config.programs.steam.extraCompatPackages = with pkgs; [
+        proton-ge-bin
+      ];
 
-        remotePlay.openFirewall = true;
-        dedicatedServer.openFirewall = true;
-        localNetworkGameTransfers.openFirewall = true;
+      config.programs.gamemode.enable = true;
+      config.programs.gamemode.enableRenice = true;
 
-        extraCompatPackages = with pkgs; [
-          proton-ge-bin
-        ];
-      };
+      config.programs.gamescope.enable = true;
 
-      gamemode = {
-        enable = true;
-        enableRenice = true;
-      };
-
-      gamescope.enable = true;
+      config.environment.systemPackages = with pkgs; [
+        epic-games-launcher
+        heroic
+        mangohud
+      ];
     };
-
-    environment.systemPackages = with pkgs; [
-      heroic
-      mangohud
-    ];
-  };
 }

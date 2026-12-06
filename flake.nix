@@ -1,131 +1,59 @@
 {
-  description = "yvnth's NixOS config";
+  description = "yvnth's nixos config";
 
-  inputs = {
-    disko = {
-      type = "github";
-      owner = "nix-community";
-      repo = "disko";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+  inputs.betterfox.url = "github:yokoffing/Betterfox";
+  inputs.betterfox.flake = false;
 
-    fast-nix-gc = {
-      type = "github";
-      owner = "Mic92";
-      repo = "fast-nix-gc";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+  inputs.copyparty.url = "github:9001/copyparty/v1.20.28";
+  inputs.copyparty.flake = false;
 
-    home-manager = {
-      type = "github";
-      owner = "nix-community";
-      repo = "home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+  inputs.disko.url = "github:nix-community/disko";
+  inputs.disko.inputs.nixpkgs.follows = "nixpkgs";
 
-    lanzaboote = {
-      type = "github";
-      owner = "nix-community";
-      repo = "lanzaboote";
-      ref = "v1.2.0";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+  inputs.fast-nix-gc.url = "github:Mic92/fast-nix-gc";
+  inputs.fast-nix-gc.inputs.nixpkgs.follows = "nixpkgs";
 
-    nix-flatpak = {
-      type = "github";
-      owner = "gmodena";
-      repo = "nix-flatpak";
-      ref = "latest";
-    };
+  inputs.flake-parts.url = "github:hercules-ci/flake-parts";
+  inputs.flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
 
-    nixpkgs = {
-      type = "github";
-      owner = "NixOS";
-      repo = "nixpkgs";
-      ref = "nixos-unstable";
-    };
+  inputs.hjem.url = "github:feel-co/hjem";
+  inputs.hjem.inputs.nixpkgs.follows = "nixpkgs";
 
-    nvix = {
-      type = "github";
-      owner = "yvnth";
-      repo = "nvix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+  inputs.import-tree.url = "github:denful/import-tree";
 
-    sops-nix = {
-      type = "github";
-      owner = "Mic92";
-      repo = "sops-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+  inputs.lanzaboote.url = "github:nix-community/lanzaboote/v1.2.0";
+  inputs.lanzaboote.inputs.nixpkgs.follows = "nixpkgs";
 
-    spicetify-nix = {
-      type = "github";
-      owner = "Gerg-L";
-      repo = "spicetify-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+  inputs.nix-flatpak.url = "github:gmodena/nix-flatpak/latest";
 
-    stylix = {
-      type = "github";
-      owner = "nix-community";
-      repo = "stylix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
+  inputs.nixcord.url = "github:4evy/nixcord";
+  inputs.nixcord.inputs.nixpkgs.follows = "nixpkgs";
+  inputs.nixcord.inputs.nixpkgs-packages.follows = "nixpkgs";
 
-  outputs =
-    {
-      disko,
-      fast-nix-gc,
-      home-manager,
-      lanzaboote,
-      nix-flatpak,
-      nixpkgs,
-      nvix,
-      sops-nix,
-      spicetify-nix,
-      stylix,
-      ...
-    }@inputs:
-    let
-      system = "x86_64-linux";
-    in
-    {
-      nixosConfigurations.satella = nixpkgs.lib.nixosSystem {
-        inherit system;
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-        specialArgs = {
-          inherit inputs;
-        };
+  inputs.nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
 
-        modules = [
-          ./hosts/satella/configuration.nix
-          disko.nixosModules.disko
-          fast-nix-gc.nixosModules.default
-          home-manager.nixosModules.home-manager
-          lanzaboote.nixosModules.lanzaboote
-          nix-flatpak.nixosModules.nix-flatpak
-          sops-nix.nixosModules.sops
-          stylix.nixosModules.stylix
+  inputs.nvim.url = "github:yvnth/nvim";
+  inputs.nvim.inputs.nixpkgs.follows = "nixpkgs";
 
-          {
-            home-manager = {
-              backupFileExtension = "bak";
-              extraSpecialArgs = {
-                inherit inputs;
-              };
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              users.yvnth = {
-                imports = [
-                  ./hosts/satella/home.nix
-                  spicetify-nix.homeManagerModules.default
-                ];
-              };
-            };
-          }
-        ];
-      };
-    };
+  inputs.sops-nix.url = "github:Mic92/sops-nix";
+  inputs.sops-nix.inputs.nixpkgs.follows = "nixpkgs";
+
+  inputs.spicetify-nix.url = "github:Gerg-L/spicetify-nix";
+  inputs.spicetify-nix.inputs.nixpkgs.follows = "nixpkgs";
+
+  inputs.stylix.url = "github:nix-community/stylix";
+  inputs.stylix.inputs.nixpkgs.follows = "nixpkgs";
+
+  inputs.treefmt-nix.url = "github:numtide/treefmt-nix";
+  inputs.treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
+
+  inputs.wrappers.url = "github:nix-community/nix-wrapper-modules";
+  inputs.wrappers.inputs.nixpkgs.follows = "nixpkgs";
+
+  inputs.yvnth-nur.url = "github:yvnth/nur-packages";
+  inputs.yvnth-nur.inputs.nixpkgs.follows = "nixpkgs";
+
+  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
 }

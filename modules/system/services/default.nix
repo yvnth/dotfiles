@@ -1,30 +1,17 @@
-{ lib, config, ... }:
+{ ... }:
 {
-  options.modules.services.enable = lib.mkEnableOption "services";
+  flake.nixosModules.services =
+    { ... }:
+    {
+      config.services.acpid.enable = true;
+      config.services.blueman.enable = true;
+      config.services.btrfs.autoScrub.enable = true;
+      config.services.btrfs.autoScrub.interval = "monthly";
+      config.services.earlyoom.enable = true;
+      config.services.fwupd.enable = true;
+      config.services.gvfs.enable = true;
+      config.services.printing.enable = true;
 
-  config = lib.mkIf config.modules.services.enable {
-    services = {
-      acpid.enable = true;
-      blueman.enable = true;
-
-      btrfs.autoScrub = {
-        enable = true;
-        interval = "monthly";
-      };
-
-      earlyoom.enable = true;
-
-      fwupd.enable = true;
-      gvfs.enable = true;
-      printing.enable = true;
+      config.security.polkit.enable = true;
     };
-
-    programs = {
-      gnupg.agent.enable = true;
-    };
-
-    security = {
-      polkit.enable = true;
-    };
-  };
 }

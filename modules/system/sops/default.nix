@@ -1,32 +1,20 @@
-{ lib, config, ... }:
+{ ... }:
 {
-  options.modules.sops.enable = lib.mkEnableOption "sops";
+  flake.nixosModules.sops =
+    { ... }:
+    {
+      config.sops.age.keyFile = "/home/yvnth/.config/sops/age/keys.txt";
 
-  config = lib.mkIf config.modules.sops.enable {
-    sops.age.keyFile = "/var/lib/sops-nix/key.txt";
+      config.sops.secrets.gpg_private_key.sopsFile = ../../../secrets/common/gpg.yaml;
+      config.sops.secrets.gpg_private_key.key = "private_key";
+      config.sops.secrets.gpg_private_key.path = "/home/yvnth/.gnupg/secret-key.asc";
+      config.sops.secrets.gpg_private_key.owner = "yvnth";
+      config.sops.secrets.gpg_private_key.mode = "0400";
 
-    sops.secrets.ssh_private_key = {
-      sopsFile = ../../../secrets/satella/yvnth/ssh.yaml;
-      key = "private_key";
-      path = "/home/yvnth/.ssh/id_ed25519";
-      owner = "yvnth";
-      mode = "0400";
+      config.sops.secrets.gpg_owner_trust.sopsFile = ../../../secrets/common/gpg.yaml;
+      config.sops.secrets.gpg_owner_trust.key = "owner_trust";
+      config.sops.secrets.gpg_owner_trust.path = "/home/yvnth/.gnupg/ownertrust.txt";
+      config.sops.secrets.gpg_owner_trust.owner = "yvnth";
+      config.sops.secrets.gpg_owner_trust.mode = "0400";
     };
-
-    sops.secrets.gpg_private_key = {
-      sopsFile = ../../../secrets/common/gpg.yaml;
-      key = "private_key";
-      path = "/home/yvnth/.gnupg/secret-key.asc";
-      owner = "yvnth";
-      mode = "0400";
-    };
-
-    sops.secrets.gpg_owner_trust = {
-      sopsFile = ../../../secrets/common/gpg.yaml;
-      key = "owner_trust";
-      path = "/home/yvnth/.gnupg/ownertrust.txt";
-      owner = "yvnth";
-      mode = "0400";
-    };
-  };
 }

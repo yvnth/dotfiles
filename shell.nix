@@ -9,10 +9,11 @@ pkgs.mkShell {
     age
     gh
     git
+    jq
     just
+    nh
     sops
     ssh-to-age
     ssh-to-pgp
-    tmux
   ];
 }

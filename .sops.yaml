@@ -1,7 +1,17 @@
 keys:
   - &satella_yvnth age1m5xg9mngq96tuw6q02td60jyqze0u3gwxm2lryh6mkwxd8jyx4zqml5c4x
+  - &echidna_yvnth age1yyw3ydnuqzsvmmphs2uza548mwhwf3zscjmq69udz5zc2hkcxukstvmgne
 creation_rules:
-  - path_regex: secrets/.*\.(yaml|json|ini|env|bin)$
+  - path_regex: secrets/common/.*\.(yaml|json|ini|env|bin)$
+    key_groups:
+      - age:
+          - *satella_yvnth
+          - *echidna_yvnth
+  - path_regex: secrets/echidna/.*\.(yaml|json|ini|env|bin)$
+    key_groups:
+      - age:
+          - *echidna_yvnth
+  - path_regex: secrets/satella/.*\.(yaml|json|ini|env|bin)$
     key_groups:
       - age:
           - *satella_yvnth
