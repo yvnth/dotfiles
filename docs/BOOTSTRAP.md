@@ -1,55 +1,102 @@
-# Bootstrap process
+# bootstrap process
 
-## 1. Enter nix-shell
+# echidna
 
-Enter a temporary shell with the [additional packages](../shell.nix)
+echidna uses zfs with an encrypted dataset
+
+## 1. partition with disko
+
+```bash
+git clone https://github.com/yvnth/dotfiles.git ~/dotfiles
+sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko -- \
+  --mode destroy,format,mount --flake ~/dotfiles#echidna
+```
+
+enter the zfs encryption passphrase when prompted.
+
+## 2. inject hardware config
+
+```bash
+sudo nixos-generate-config --no-filesystems --root /mnt
+sudo cp /mnt/etc/nixos/hardware-configuration.nix ~/dotfiles/modules/hosts/echidna/_hardware-configuration.nix
+```
+
+## 3. install
+
+```bash
+sudo nixos-install --flake ~/dotfiles#echidna
+sudo nixos-enter --root /mnt -c 'passwd yvnth'
+sudo chown -R 1000:100 /mnt/home/yvnth
+sudo umount -R /mnt
+sudo zpool export zroot
+reboot
+```
+
+the pool has to be exported before the reboot, otherwise the first boot can't import it. after every reboot the zfs passphrase is entered at the console.
+
+## 4. copy age key
+
+the key isn't on the system at first boot, so services that use secrets fail until it is in place.
+
+```bash
+mkdir -p ~/.config/sops/age
+cp /path/to/echidna-keys.txt ~/.config/sops/age/keys.txt
+chmod 600 ~/.config/sops/age/keys.txt
+sudo nixos-rebuild switch --flake ~/dotfiles#echidna
+```
+
+# satella
+
+## 1. enter nix-shell
+
+enter a temporary shell with the [additional packages](../shell.nix)
 
 ```bash
 nix-shell
 ```
 
-## 2. Clone and Partition with Disko
+## 2. clone and partition with disko
 
 ```bash
 git clone https://github.com/yvnth/dotfiles.git ~/dotfiles
 sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko -- \
   --mode destroy,format,mount \
-  ~/dotfiles/hosts/<hostname>/disko.nix
+  ~/dotfiles/modules/hosts/satella/_disko.nix
 ```
 
-## 3. Inject Hardware Config
+## 3. inject hardware config
 
 ```bash
 sudo nixos-generate-config --no-filesystems --root /mnt
-rm ~/dotfiles/hosts/<hostname>/hardware-configuration.nix
-sudo cp /mnt/etc/nixos/hardware-configuration.nix ~/dotfiles/hosts/<hostname>/hardware-configuration.nix
+rm ~/dotfiles/modules/hosts/satella/_hardware-configuration.nix
+sudo cp /mnt/etc/nixos/hardware-configuration.nix ~/dotfiles/modules/hosts/satella/_hardware-configuration.nix
 ```
 
-## 4. Install
+## 4. install
 
 ```bash
-sudo nixos-install --flake ~/dotfiles#<hostname>
+sudo nixos-install --flake ~/dotfiles#satella
 ```
 
-## 5. Chroot and First Rebuild
+## 5. chroot and first rebuild
 
-*Required to not get locked on login*
+*required to not get locked on login*
 
-### Enter chroot
+### enter chroot
 
 ```bash
 sudo nixos-enter --root /mnt
 ```
 
-Inside the chroot:
+inside the chroot:
 
 ```bash
 passwd yvnth
 su - yvnth -c 'git clone https://github.com/yvnth/dotfiles.git ~/dotfiles'
-rm /home/yvnth/dotfiles/hosts/<hostname>/hardware-configuration.nix
-cp /etc/nixos/hardware-configuration.nix /home/yvnth/dotfiles/hosts/<hostname>/hardware-configuration.nix
-chown yvnth:users /home/yvnth/dotfiles/hosts/<hostname>/hardware-configuration.nix
-nixos-rebuild switch --flake /home/yvnth/dotfiles#<hostname>
+rm /home/yvnth/dotfiles/modules/hosts/satella/_hardware-configuration.nix
+cp /etc/nixos/hardware-configuration.nix /home/yvnth/dotfiles/modules/hosts/satella/_hardware-configuration.nix
+chown yvnth:users /home/yvnth/dotfiles/modules/hosts/satella/_hardware-configuration.nix
+nixos-rebuild switch --flake /home/yvnth/dotfiles#satella
 exit
 ```
 
@@ -57,16 +104,15 @@ exit
 reboot
 ```
 
-## 6. Copy Age Key
+## 6. copy age key
 
 ```bash
-sudo mkdir -p /var/lib/sops-nix
-sudo cp /path/to/your/keys.txt /var/lib/sops-nix/key.txt
-sudo chmod 600 /var/lib/sops-nix/key.txt
-sudo chown root:root /var/lib/sops-nix/key.txt
+mkdir -p ~/.config/sops/age
+cp /path/to/your/keys.txt ~/.config/sops/age/keys.txt
+chmod 600 ~/.config/sops/age/keys.txt
 ```
 
-## 7. Restore Secure Boot Keys
+## 7. restore secure boot keys
 
 ```bash
 sudo cp -r /path/to/your/sbctl /var/lib/sbctl
@@ -74,24 +120,24 @@ sudo chmod 700 /var/lib/sbctl/keys
 sudo find /var/lib/sbctl/keys -name "*.key" -exec chmod 600 {} \;
 ```
 
-## 8. Build and Switch
+## 8. build and switch
 
 ```bash
-sudo nixos-rebuild switch --flake ~/dotfiles#<hostname>
+sudo nixos-rebuild switch --flake ~/dotfiles#satella
 reboot
 ```
 
-> After reboot, Lanzaboote will automatically enroll your keys into the firmware.
+> after reboot, lanzaboote will automatically enroll your keys into the firmware.
 >
-> Go into UEFI and enable Secure Boot if it isn't already.
+> go into uefi and enable secure boot if it isn't already.
 
-## 9. Regenerate SSH Public Key
+## 9. regenerate ssh public key
 
 ```bash
 ssh-keygen -y -f ~/.ssh/id_ed25519 > ~/.ssh/id_ed25519.pub
 ```
 
-## 10. Import GPG Key & Restore Password Store
+## 10. import gpg key & restore password store
 
 ```bash
 gpg --import ~/.gnupg/secret-key.asc

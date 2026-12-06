@@ -1,25 +1,26 @@
+{ ... }:
 {
-  lib,
-  config,
-  pkgs,
-  ...
-}:
-{
-  options.modules.lanzaboote.enable = lib.mkEnableOption "lanzaboote";
+  flake.nixosModules.lanzaboote =
+    {
+      lib,
+      pkgs,
+      ...
+    }:
+    {
+      config = {
+        boot.loader = {
+          systemd-boot.enable = lib.mkForce false;
+          efi.canTouchEfiVariables = true;
+        };
 
-  config = lib.mkIf config.modules.lanzaboote.enable {
-    boot.loader = {
-      systemd-boot.enable = lib.mkForce false;
-      efi.canTouchEfiVariables = true;
+        boot.lanzaboote = {
+          enable = true;
+          pkiBundle = "/var/lib/sbctl";
+          autoGenerateKeys.enable = true;
+          autoEnrollKeys.enable = true;
+        };
+
+        environment.systemPackages = [ pkgs.sbctl ];
+      };
     };
-
-    boot.lanzaboote = {
-      enable = true;
-      pkiBundle = "/var/lib/sbctl";
-      autoGenerateKeys.enable = true;
-      autoEnrollKeys.enable = true;
-    };
-
-    environment.systemPackages = [ pkgs.sbctl ];
-  };
 }
