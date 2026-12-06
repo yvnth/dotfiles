@@ -13,20 +13,14 @@ secrets/
         └── <name>.yaml
 ```
 
+Echidna's secrets live in `secrets/echidna/` and are encrypted to the echidna key only. `secrets/common/` is encrypted to both the satella and echidna keys. Rules in [.sops.yaml](../.sops.yaml) are matched top to bottom.
+
 ## Age Key
 
-The age key used to decrypt secrets on a host lives at `/var/lib/sops-nix/key.txt` (root-owned, `600`) and is referenced via:
+The age key used to decrypt secrets on a host lives at `~/.config/sops/age/keys.txt` and is referenced via:
 
 ```nix
-sops.age.keyFile = "/var/lib/sops-nix/key.txt";
-```
-
-### Using the CLI with this key
-
-The `sops` CLI does not read `sops.age.keyFile` from the Nix config automatically. Point it at the key explicitly with `SOPS_AGE_KEY_FILE`, and use `sudo -E` to preserve that env var when root is needed to read the key file:
-
-```bash
-sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops -d secrets/<path>/<to>/<key>.yaml
+sops.age.keyFile = "/home/<username>/.config/sops/age/keys.txt";
 ```
 
 ## Adding a New Secret
@@ -34,14 +28,14 @@ sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops -d secrets/<path>/<
 ### 1. Create or edit a secrets file
 
 ```bash
-sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops secrets/<path>/<to>/<key>.yaml
+sops secrets/<path>/<to>/<key>.yaml
 ```
 
 ### 2. Reference it in [sops/default.nix](../modules/system/sops/default.nix)
 
 ```nix
 sops.secrets.<name> = {
-  sopsFile = ../../secrets/<path>/<to>/<key>.yaml;
+  sopsFile = ../../../secrets/<path>/<to>/<key>.yaml;
   key = "<key>";
   path = "/home/<username>/path/to/secret";
   owner = "<username>";
@@ -54,13 +48,13 @@ sops.secrets.<name> = {
 Use `--extract` to print just one key's raw content, useful for piping to a file:
 
 ```bash
-sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops -d --extract '["cert"]' secrets/<path>/<to>/<key>.yaml > out.crt
+sops -d --extract '["cert"]' secrets/<path>/<to>/<key>.yaml > out.crt
 ```
 
 If unsure of the key name, decrypt the whole file first to inspect its structure:
 
 ```bash
-sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops -d secrets/<path>/<to>/<key>.yaml
+sops -d secrets/<path>/<to>/<key>.yaml
 ```
 
 ## Adding a New Age Key
@@ -68,16 +62,15 @@ sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops -d secrets/<path>/<
 ### 1. Generate a new age key
 
 ```bash
-sudo mkdir -p /var/lib/sops-nix
-sudo age-keygen -o /var/lib/sops-nix/key.txt
-sudo chmod 600 /var/lib/sops-nix/key.txt
-sudo chown root:root /var/lib/sops-nix/key.txt
+mkdir -p ~/.config/sops/age
+age-keygen -o ~/.config/sops/age/keys.txt
+chmod 600 ~/.config/sops/age/keys.txt
 ```
 
 ### 2. Get the public key
 
 ```bash
-sudo age-keygen -y /var/lib/sops-nix/key.txt
+age-keygen -y ~/.config/sops/age/keys.txt
 ```
 
 ### 3. Add the public key to [.sops.yaml](../.sops.yaml)
@@ -95,7 +88,7 @@ creation_rules:
 ### 4. Re-encrypt all secrets with the new key
 
 ```bash
-sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops updatekeys secrets/<path>/<to>/<key>.yaml
+sops updatekeys secrets/<path>/<to>/<key>.yaml
 ```
 
 ## Rotating an Age Key
@@ -105,13 +98,13 @@ sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops updatekeys secrets/
 Keep the old key in place for now.
 
 ```bash
-sudo age-keygen -o /var/lib/sops-nix/key.txt.new
+age-keygen -o ~/.config/sops/age/keys.txt.new
 ```
 
 ### 2. Extract the new public key
 
 ```bash
-sudo age-keygen -y /var/lib/sops-nix/key.txt.new
+age-keygen -y ~/.config/sops/age/keys.txt.new
 ```
 
 ### 3. Add the new public key to [.sops.yaml](../.sops.yaml) while keeping the old one
@@ -131,21 +124,20 @@ creation_rules:
 ### 4. Re-encrypt all secrets so they're accessible by both keys
 
 ```bash
-sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops updatekeys secrets/<path>/<to>/<key>.yaml
+sops updatekeys secrets/<path>/<to>/<key>.yaml
 ```
 
 ### 5. Replace the old key file with the new one
 
 ```bash
-sudo mv /var/lib/sops-nix/key.txt.new /var/lib/sops-nix/key.txt
-sudo chmod 600 /var/lib/sops-nix/key.txt
-sudo chown root:root /var/lib/sops-nix/key.txt
+mv ~/.config/sops/age/keys.txt.new ~/.config/sops/age/keys.txt
+chmod 600 ~/.config/sops/age/keys.txt
 ```
 
 ### 6. Verify decryption still works
 
 ```bash
-sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops -d secrets/<path>/<to>/<key>.yaml
+sops -d secrets/<path>/<to>/<key>.yaml
 ```
 
 ### 7. Remove the old key from [.sops.yaml](../.sops.yaml) and re-encrypt one final time
@@ -161,5 +153,5 @@ creation_rules:
 ```
 
 ```bash
-sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops updatekeys secrets/<path>/<to>/<key>.yaml
+sops updatekeys secrets/<path>/<to>/<key>.yaml
 ```

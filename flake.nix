@@ -2,6 +2,13 @@
   description = "yvnth's NixOS config";
 
   inputs = {
+    betterfox = {
+      type = "github";
+      owner = "yokoffing";
+      repo = "Betterfox";
+      flake = false;
+    };
+
     disko = {
       type = "github";
       owner = "nix-community";
@@ -16,11 +23,17 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    home-manager = {
+    flake-parts = {
       type = "github";
-      owner = "nix-community";
-      repo = "home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
+      owner = "hercules-ci";
+      repo = "flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
+
+    import-tree = {
+      type = "github";
+      owner = "denful";
+      repo = "import-tree";
     };
 
     lanzaboote = {
@@ -38,11 +51,26 @@
       ref = "latest";
     };
 
+    nixcord = {
+      type = "github";
+      owner = "4evy";
+      repo = "nixcord";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-packages.follows = "nixpkgs";
+    };
+
     nixpkgs = {
       type = "github";
       owner = "NixOS";
       repo = "nixpkgs";
       ref = "nixos-unstable";
+    };
+
+    nixpkgs-stable = {
+      type = "github";
+      owner = "NixOS";
+      repo = "nixpkgs";
+      ref = "nixos-26.11";
     };
 
     nvix = {
@@ -72,60 +100,21 @@
       repo = "stylix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    treefmt-nix = {
+      type = "github";
+      owner = "numtide";
+      repo = "treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    wrappers = {
+      type = "github";
+      owner = "nix-community";
+      repo = "nix-wrapper-modules";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs =
-    {
-      disko,
-      fast-nix-gc,
-      home-manager,
-      lanzaboote,
-      nix-flatpak,
-      nixpkgs,
-      nvix,
-      sops-nix,
-      spicetify-nix,
-      stylix,
-      ...
-    }@inputs:
-    let
-      system = "x86_64-linux";
-    in
-    {
-      nixosConfigurations.satella = nixpkgs.lib.nixosSystem {
-        inherit system;
-
-        specialArgs = {
-          inherit inputs;
-        };
-
-        modules = [
-          ./hosts/satella/configuration.nix
-          disko.nixosModules.disko
-          fast-nix-gc.nixosModules.default
-          home-manager.nixosModules.home-manager
-          lanzaboote.nixosModules.lanzaboote
-          nix-flatpak.nixosModules.nix-flatpak
-          sops-nix.nixosModules.sops
-          stylix.nixosModules.stylix
-
-          {
-            home-manager = {
-              backupFileExtension = "bak";
-              extraSpecialArgs = {
-                inherit inputs;
-              };
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              users.yvnth = {
-                imports = [
-                  ./hosts/satella/home.nix
-                  spicetify-nix.homeManagerModules.default
-                ];
-              };
-            };
-          }
-        ];
-      };
-    };
+  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
 }

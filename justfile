@@ -1,6 +1,4 @@
 hostname := `hostname -s`
-sops := "sudo -E env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops"
-age_key := "/var/lib/sops-nix/key.txt"
 
 # list all recipes when you execute just
 _default:
@@ -33,62 +31,15 @@ upgrade: update rebuild
 # run flake checks
 [group("build")]
 check:
-    nix flake check --show-trace
+    nix flake check --all-systems --show-trace
+
+# format all nix files
+[group("build")]
+fmt:
+    nix fmt
 
 # gc old generations and optimise the store
 [group("build")]
 clean:
     nh clean all
     sudo nix-store --optimize
-
-# create or edit a secrets file
-[group("secrets")]
-sops-edit file:
-    {{ sops }} {{ file }}
-
-# decrypt and print a secrets file
-[group("secrets")]
-sops-view file:
-    {{ sops }} -d {{ file }}
-
-# print one key from a secrets file
-[group("secrets")]
-sops-extract file key:
-    {{ sops }} -d --extract '["{{ key }}"]' {{ file }}
-
-# re-encrypt every secrets file to the keys in .sops.yaml
-[group("secrets")]
-sops-rekey:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    for f in $(find secrets -type f -name '*.yaml'); do
-      echo "updatekeys $f"
-      {{ sops }} updatekeys -y "$f"
-    done
-
-# generate the host age key
-[group("secrets")]
-age-gen:
-    sudo mkdir -p /var/lib/sops-nix
-    sudo age-keygen -o {{ age_key }}
-    sudo chmod 600 {{ age_key }}
-    sudo chown root:root {{ age_key }}
-
-# print the age public key for .sops.yaml
-[group("secrets")]
-age-pub:
-    sudo age-keygen -y {{ age_key }}
-
-# generate new key beside the old one, print its pubkey
-[group("secrets")]
-age-rotate-new:
-    sudo age-keygen -o {{ age_key }}.new
-    sudo age-keygen -y {{ age_key }}.new
-
-# swap the new key in, run after sops-rekey with both keys
-[group("secrets")]
-age-rotate-swap:
-    sudo mv {{ age_key }}.new {{ age_key }}
-    sudo chmod 600 {{ age_key }}
-    sudo chown root:root {{ age_key }}
-

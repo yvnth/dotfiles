@@ -1,41 +1,43 @@
-{ lib, config, ... }:
+{ ... }:
 {
-  options.modules.battery.enable = lib.mkEnableOption "battery";
+  flake.nixosModules.battery =
+    { ... }:
+    {
+      config = {
+        services = {
+          thermald.enable = true;
 
-  config = lib.mkIf config.modules.battery.enable {
-    services = {
-      thermald.enable = true;
+          tlp = {
+            enable = true;
 
-      tlp = {
-        enable = true;
+            settings = {
+              CPU_BOOST_ON_AC = 1;
+              CPU_BOOST_ON_BAT = 0;
 
-        settings = {
-          CPU_BOOST_ON_AC = 1;
-          CPU_BOOST_ON_BAT = 0;
+              CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
+              CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
 
-          CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
-          CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+              CPU_SCALING_GOVERNOR_ON_AC = "performance";
+              CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
 
-          CPU_SCALING_GOVERNOR_ON_AC = "performance";
-          CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+              DISK_DEVICES = "nvme0n1";
 
-          DISK_DEVICES = "nvme0n1";
+              PCIE_ASPM_ON_AC = "default";
+              PCIE_ASPM_ON_BAT = "powersupersave";
 
-          PCIE_ASPM_ON_AC = "default";
-          PCIE_ASPM_ON_BAT = "powersupersave";
+              RUNTIME_PM_ON_AC = "auto";
+              RUNTIME_PM_ON_BAT = "auto";
 
-          RUNTIME_PM_ON_AC = "auto";
-          RUNTIME_PM_ON_BAT = "auto";
+              USB_AUTOSUSPEND = 1;
 
-          USB_AUTOSUSPEND = 1;
+              WIFI_PWR_ON_AC = "off";
+              WIFI_PWR_ON_BAT = "on";
+            };
+          };
 
-          WIFI_PWR_ON_AC = "off";
-          WIFI_PWR_ON_BAT = "on";
+          power-profiles-daemon.enable = false;
+          upower.enable = true;
         };
       };
-
-      power-profiles-daemon.enable = false;
-      upower.enable = true;
     };
-  };
 }
