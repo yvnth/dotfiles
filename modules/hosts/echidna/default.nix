@@ -54,14 +54,14 @@
 
         firewall = {
           enable = true;
-          allowedTCPPorts = [
-            22
-            443
-          ];
           allowPing = true;
 
           interfaces.tailscale0 = {
-            allowedTCPPorts = [ 53 ];
+            allowedTCPPorts = [
+              22
+              53
+              443
+            ];
             allowedUDPPorts = [ 53 ];
           };
         };
@@ -77,6 +77,7 @@
 
         openssh = {
           enable = true;
+          openFirewall = false;
 
           settings = {
             PasswordAuthentication = false;
